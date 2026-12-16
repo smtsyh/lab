@@ -22,3 +22,29 @@
 | 참고 2 | `harness/CONTRACT-3.md` · `reservations/tests/test_3_*.py` | `baseline-3`이 없어 `fixed-2`와 비교하면 커밋 전 3단계 산출물이 「테스트 바뀜」으로 잡힘(추측) | 테스트와 검증 기준을 커밋하고 `baseline-3`을 단 뒤 `--label after`를 다시 한다 |
 | 참고 3 | `reservations/views.py:65-66` | 하루 경계를 서울 날짜 시작 + 24시간으로 잡음. 일광절약시간이 없는 `Asia/Seoul`이라 정확함 | 지금은 조치 불필요 |
 | 참고 4 | `notes/keep-3.md` | 3단계 체크리스트 갱신으로 보임(추측) | 조치 없음 |
+
+---
+
+# 두 번째 리뷰 (code-review · 문제 3 담당)
+
+범위: `fixed-2`..`fixed-3`(baseline-3 커밋 12aff16 + 수정 커밋 19a4ff2). 명세: `docs/request-3.md` · `docs/rules-3.md` · `harness/CONTRACT-3.md`.
+
+결론: 필수 수정 없음. 앱 코드 변경은 `reservations/views.py`뿐이고 RP1 · RP6과 제약 1~3을 지킨다. `check.py 3`: 회귀 8/8, 재현 2/2 통과.
+
+| 구분 | 항목 | 결과 | 근거 |
+|---|---|---|---|
+| Spec | RP1 휴무 요일 | 충족 | `views.py:51` `weekday()`는 월=0…일=6, `closed_weekday`와 같은 기준 |
+| Spec | RP6 하루 한도 | 충족 | `views.py:65-74` 서울 하루 구간 합계. 10+2≤12 · 다른 날 예약 제외도 맞음 |
+| Spec | 제약 1 우선순위 | 유지 | if-elif 순서 그대로 |
+| Spec | 제약 2 · 3 저장 · 알림 · 문구 · 숫자 | 유지 | diff 밖 |
+| Spec | 범위 이탈 | 없음 | 앱 코드는 승인된 `views.py` 하나 |
+| Standards | baseline-3 뒤 테스트 · 검증 기준 변경 | 없음 | `git diff baseline-3 fixed-3 --stat`에 tests/ · harness/ · docs/ 없음 |
+| Standards | 일반 코드(테스트 값에 맞춘 분기 없음) | 준수 | 상수 · 분기 추가 없음 |
+| Standards | 테스트 표준(Given/When/Then · ID) | 파일 구조까지만 확인 | 본문 주석 형식은 직접 읽지 않음(추측) |
+
+| 구분 | 파일:줄 | 이유 | 고칠 방법 |
+|---|---|---|---|
+| 필수 수정 | 없음 | | |
+| 참고 1 | `views.py:65-66` | 하루 경계 계산이 `status.py:26`의 집계와 같은 기준이지만 코드가 따로 있다. 서울은 일광절약시간이 없어 맞다 | 조치 불필요. 경계를 공유할 일이 생기면 한 곳으로 모은다 |
+| 참고 2 | `views.py:68-72` | `aggregate` 줄바꿈 모양(포맷 취향) | 조치 불필요 |
+| 참고 3 | 검증 범위 | 기능을 새로 돌리지 않고 `check.py 3` 출력과 코드 읽기에 의존. `[범위]` 줄은 돌리지 않음 | 사람이 `check.py 3 --label after`로 확인 |

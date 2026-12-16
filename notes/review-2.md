@@ -49,3 +49,41 @@
 | 참고 1 | `catalog/shop_views.py:62-66, 84-88` | `if tier != "basic": … else: unit_price = product.price` 분기가 두 곳에 같다. `member_price`는 basic(비율 0)에서도 정가를 돌려주므로 분기가 불필요하다 | 한 줄 `pricing.member_price(...)`로 줄일 수 있다. 필수 아님. 단 basic의 정가가 설정값 `basic: 0`에 의존하게 된다 |
 | 참고 2 | `shop_views.py:14, 55, 74` · `context_processors.py:9` | 세션에서 등급을 읽는 코드가 흩어져 있다. 이번 변경이 만든 것이 아닌 기존 모양 | 이번에는 손대지 않는다 |
 | 참고 3 | `catalog/templatetags/member.py:14-17` | 필터가 위임만 한다. 필터 이름을 유지해야 해 정당하다 | 조치 불필요 |
+
+---
+
+# 두 번째 리뷰 다시 (code-review · 문제 2 담당 · 범위 baseline-2..fixed-2)
+
+앞의 두 번째 리뷰는 `fixed-2`가 없을 때 작업 트리와 비교한 것이다. 이번에는 원래 범위로 다시 했다. 명세: `docs/request-2.md` · `docs/rules-2.md` · `harness/CONTRACT-2.md`.
+
+결론: 필수 수정 없음. 업무 규칙 P1~P4와 제약 1~4를 지켰고 검사도 모두 통과했다. 참고 3건. `check.py 2`: 회귀 4/4, 재현 3/3 통과.
+
+| 구분 | 항목 | 결과 | 근거 |
+|---|---|---|---|
+| Spec | P2 같은 값(목록 · 상세 · 장바구니 · 주문) | 충족 | 네 곳이 `pricing.member_price`를 부른다(`pricing.py:11-14` · `shop_views.py:17,64,86` · `member.py:17`). 장바구니 반올림 해소 |
+| Spec | P1 일반 등급 정가 | 충족 | `shop_views.py:63-66,85-88` |
+| Spec | P3 줄 금액 · 합계 | 충족 | 식 그대로, 단가만 바뀜 |
+| Spec | P4 배너 할인율 | 충족 | `header_extra.html:11` · `context_processors.py:14` |
+| Spec | 제약 1 · 2 | 충족 | 설정 접근은 `pricing.py:8` 한 곳. `0.9` · `10%` grep에 화면 코드 없음 |
+| Spec | 제약 3 · 4 | 충족 | `settings.py` 그대로, 템플릿 변경은 배너 한 줄 |
+| Spec | 규칙 밖 기능 추가 | 없음 | diff 전체 |
+| Standards | 승인된 수정 파일 5개 안 | 범위 안 | seed · diagnostics · 테스트 · harness 그대로 |
+
+| 구분 | 파일:줄 | 이유 | 고칠 방법 |
+|---|---|---|---|
+| 필수 수정 | 없음 | | |
+| 참고 1 | `shop_views.py:63-66, 85-88` | 「basic이면 정가, 아니면 회원가」 분기가 두 곳에 같다. 화면 코드가 `"basic"`이라는 등급 이름을 알 필요는 없다 | `pricing.member_price(...)` 한 줄로 줄일 수 있다. 권고 수준 |
+| 참고 2 | `context_processors.py:13` · `shop_views.py:18` | `show_member_price`의 `tier != "basic"` 판정이 두 곳에 있다. 이번 수정 이전부터 있던 것 | 범위 밖. 다음 정리 때 `pricing`에 모으는 것을 고려 |
+| 참고 3 | `context_processors.py:14` · `pricing.py:8` | 모든 화면에서 실행되는데 알 수 없는 등급이면 `KeyError`. 선택 뷰가 `TIERS`로 검사하면 실제 문제는 없다(추측) | 조치 불필요. `.get(tier, 0)`은 오타를 숨길 수 있어 사람이 판단 |
+
+한계: `CONTRACT-2.md` 중간 일부는 출력이 잘려 못 읽었다. `notes/review-2.md`는 읽지 않았다.
+
+---
+
+# 두 결론 나란히
+
+| | 문제 2 (baseline-2..fixed-2) | 문제 3 (fixed-2..fixed-3) |
+|---|---|---|
+| 필수 수정 | 없음 | 없음 |
+| 검사 | 회귀 4/4 · 재현 3/3 | 회귀 8/8 · 재현 2/2 |
+| 참고 | 3건 (등급 분기 중복 · `show_member_price` 판정 중복 · KeyError 가능성) | 3건 (하루 경계 계산 중복 · 포맷 · `[범위]`는 사람이 확인) |
