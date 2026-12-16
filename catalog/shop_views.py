@@ -60,10 +60,7 @@ def cart_view(request):
         product = products.get(slug)
         if product is None:
             continue
-        if tier != "basic":
-            unit_price = pricing.member_price(product.price, tier)
-        else:
-            unit_price = product.price
+        unit_price = pricing.unit_price(product.price, tier)
         lines.append({"product": product, "quantity": quantity, "unit_price": unit_price, "line_total": unit_price * quantity})
     context = {"lines": lines, "total": sum(line["line_total"] for line in lines)}
     return render(request, "catalog/cart.html", context)
@@ -82,10 +79,7 @@ def order_create(request):
         product = products.get(slug)
         if product is None:
             continue
-        if tier != "basic":
-            unit_price = pricing.member_price(product.price, tier)
-        else:
-            unit_price = product.price
+        unit_price = pricing.unit_price(product.price, tier)
         line_total = unit_price * quantity
         OrderLine.objects.create(order=order, product=product, quantity=quantity, unit_price=unit_price, line_total=line_total)
         total += line_total
